@@ -181,3 +181,4 @@ footer p{max-width:60rem}footer p+p{margin-top:.6rem}
 #hero.failed{background:url(../media/hero.jpg) center 58%/min(100%,1440px) auto no-repeat}
 #hero.failed :is(.split,.tag,#scenes,#count,.pipe i){display:none}
 #race .note{margin-top:1rem}
+@media(max-width:640px){#results table{min-width:0;display:block}#results thead{display:none}#results tbody{display:block}#results tr{display:grid;grid-template-columns:auto auto 1fr;gap:.35rem 1.2rem;padding:.9rem 0;border-bottom:1px solid var(--line)}#results tr>*{padding:0;border:0}#results tbody th{grid-column:1/-1}#results td::before{display:block;font-size:.85rem;font-weight:400;color:var(--ink-2)}#results td:nth-child(2)::before{content:"Authors"}#results td:nth-child(3)::before{content:"Mine"}#results td:nth-child(4)::before{content:"Same test?"}}
