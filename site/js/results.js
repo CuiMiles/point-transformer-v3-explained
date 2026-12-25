@@ -1,10 +1,14 @@
 // Charts and tables filled from data/results.json, which experiments/collect.py writes from the raw outputs.
-import { lines, bars } from './charts.js';
+import { lines, bars, dots } from './charts.js';
 import { still, onScreen } from './gl.js';
 const $ = s => document.querySelector(s), pc = v => (v * 100).toFixed(1), num = v => v.toLocaleString('en');
 const BLUE = '#1f5eff', RUST = '#c2410c', ms = v => v >= 1000 ? `${(v / 1000).toFixed(1)} s` : v >= 100 ? `${v.toFixed(0)} ms` : `${v.toFixed(1)} ms`;
 
+// Reported in the paper, not measured here: ScanNet validation mIoU (Table 5, trained from scratch), inference time and memory (Table 11).
+export const MODELS = [['PTv3', 61, 77.5, 5.2], ['PTv2', 191, 75.4, 18.2], ['OctFormer', 86, 75.7, 12.5], ['Swin3D', 456, 76.4, 8.8], ['MinkUNet', 90, 72.2, 4.7]];
+
 export async function results() {
+  dots($('#c-models'), { x: [0, 560], y: [71, 78.4], yticks: [72, 74, 76, 78], xticks: [0, 100, 200, 300, 400, 500], ylab: 'mIoU, more is better', xlab: 'Time for one scan in ms, less is better', rows: MODELS.map(([n, x, y], i) => [n, x, y, `${y}, ${x} ms`, !i, n === 'OctFormer' ? 21 : 0]) });
   const d = await fetch('data/results.json').then(r => r.json()), S = d.s3dis, N = d.nuscenes;
   document.querySelectorAll('[data-r]').forEach(e => { const v = e.dataset.r.split('.').reduce((o, k) => o?.[k], d); if (v != null) e.textContent = e.dataset.f === 'ms' ? ms(v) : pc(v); });
   const two = (box, key, xs, o) => box && lines(box, { ylab: 'mIoU', y: [0, .8], ticks: [0, .2, .4, .6, .8], fmt: v => `${Math.round(v * 100)}%`, tipfmt: v => `${pc(v)}%`, right: 74, h: 250, x: xs, ...o,

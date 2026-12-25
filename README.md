@@ -8,9 +8,10 @@ This is an independent student project. It was not made by the authors, whose co
 ## What is on the page
 
 - An opening that takes a real room scan through the four steps of the method, with a handle to compare input and prediction.
+- The idea in two short paragraphs, with the speed and accuracy the paper reports for five models.
 - The network as a U, with the scan drawn at every stage. A large view plays what happens inside a block: cells, curve, groups, attention, the next curve, and merging.
 - An explorer: click a point, choose a curve and a group size, and see which true neighbours stay in its group.
-- The attention of the released model for chosen points in every encoder stage.
+- The attention of the released model for chosen points in every encoder stage, next to the 16 nearest points that PTv2 would look at.
 - A street scan with predictions, human labels and mistakes.
 - A reproduction, timings, and tests of what breaks the model.
 
@@ -37,6 +38,7 @@ The scripts were run with Python 3.10, PyTorch 2.7.1 (CUDA 12.6) and spconv 2.3 
 | `experiments/collect.py` | joins all outputs into `site/data/results.json` |
 | `tests/curves.mjs` | checks the page's curves against the authors' encoder; needs the keys from `export_scene.py --keys` |
 | `tests/groups.mjs` | checks that the groups built in the browser are the groups the released model attended in |
+| `tests/numbers.mjs` | compares the numbers in the page's text with the results, and with the paper if you pass its text |
 | `tools/film.sh` | records the video from the page itself, frame by frame |
 
 Put the authors' weights in `weights/` (`s3dis.pth`, `nuscenes.pth`), S3DIS as preprocessed by Pointcept in `data/s3dis` and the nuScenes mini set in `data/nuscenes`. Then, for example:

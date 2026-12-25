@@ -26,7 +26,7 @@ canvas:active{cursor:grabbing}
 .head{position:absolute;inset:4.5rem 0 auto;text-align:center;pointer-events:none;padding:0 1rem}
 .head a{pointer-events:auto}
 h1{font-size:clamp(2.2rem,4.8vw,3.9rem);letter-spacing:-.045em;line-height:1.03}
-.head .one{max-width:60rem;margin:.6rem auto 0;text-wrap:balance;font-size:clamp(1rem,1.35vw,1.17rem);line-height:1.45}
+.head .one{max-width:74rem;margin:.6rem auto 0;text-wrap:balance;font-size:clamp(1rem,1.35vw,1.17rem);line-height:1.45}
 .head .au{margin:.35rem auto 0;color:var(--ink-2);font-size:.95rem}
 #scenes{position:absolute;left:var(--pad);top:36%;display:grid;gap:.15rem;justify-items:start}
 #scenes button{padding:.3rem .8rem;border-radius:99px;color:var(--ink-2);font-size:.95rem}
@@ -57,7 +57,8 @@ h1{font-size:clamp(2.2rem,4.8vw,3.9rem);letter-spacing:-.045em;line-height:1.03}
 section.s{padding:clamp(4.5rem,9vw,8rem) var(--pad) 0;max-width:1440px;margin:auto}
 .lead{max-width:44rem;margin-top:1rem;color:var(--ink-2);font-size:1.12rem}
 .lead b{color:var(--ink);font-weight:600}
-.note{font-size:.92rem;color:var(--ink-2);max-width:46rem}
+.note{font-size:.92rem;color:var(--ink-2);max-width:46rem}.note b{color:var(--ink);font-weight:600}.versus{border-top:1px solid var(--line);padding-top:1.1rem}.versus .note{margin-top:.6rem}
+#idea .two{margin-top:0}#idea .lead+.lead{margin-top:.9rem}.chart .big{font-size:16px;font-weight:700;fill:var(--blue)}
 .failed canvas{display:none}
 .failed .net{display:block}.failed :is(.core,.wires,.cells){display:none}
 .failed .net::after{content:"This part needs WebGL 2, which this browser does not offer. The film further down shows it.";color:var(--ink-2)}

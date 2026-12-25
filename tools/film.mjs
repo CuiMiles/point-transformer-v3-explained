@@ -7,6 +7,7 @@ const FPS = 30, [want = 'all', out = 'film', base = 'http://127.0.0.1:8766/'] = 
 // name: [seconds, section, [[time, code], ...], per-frame code]
 const SEG = {
   a_open: [21, 'hero', [], 'page.hero.at(Math.min(21.2, T * 1.02), T < 17.5 ? .5 : .5 - .3 * Math.sin((T - 17.5) * 1.6))'],
+  a_why: [8.5, 'idea', []],
   b1_in: [5.9, 'network', [[0, "page.network.pace(1.6);page.network.from('input','show',0)"]]],
   b2_block: [23.2, 'network', [[0, "page.network.pace(1.355);page.network.from('enc2','cpe',5.9)"]]],
   b3_out: [11.6, 'network', [[0, "page.network.pace(1.6);page.network.from('enc2','merge',29.1)"]]],
@@ -19,7 +20,7 @@ const SEG = {
 };
 const CSS = `html{scroll-padding:0!important;scroll-behavior:auto!important}.bar,.skip-link,footer,.block,#scenes,#count{display:none!important}main>section{display:none}main>section.show{display:block}
 section.s.show{padding-top:2.6rem!important;height:810px;overflow:hidden}#hero{height:810px;min-height:0}.lead{max-width:60rem!important;margin-top:.7rem!important}.net,.ex,.two,.four{margin-top:1.4rem!important}.stage3d{height:590px!important}
-#network .lead,.net+.note,.pause{display:none!important}#network.show{padding-top:1.7rem!important}.net{margin-top:1.1rem!important;grid-template-rows:repeat(5,6.75rem) 6.75rem!important;row-gap:.4rem!important}#speed.show{zoom:1.22}#limits.show{zoom:1.22;height:664px}#limits .lead{display:none}.four figure:nth-child(n+5){display:none}.four{gap:1rem 4rem!important}.four figcaption{display:none}.four .chart{max-width:470px}.four figure h3{margin-bottom:.2rem}
+#network .lead,.net+.note,.pause{display:none!important}#network.show{padding-top:1.7rem!important}.net{margin-top:1.1rem!important;grid-template-rows:repeat(5,6.75rem) 6.75rem!important;row-gap:.4rem!important}#idea.show{zoom:1.18;height:686px}#speed.show{zoom:1.12;height:723px}#attention .panel{zoom:.9}#limits.show{zoom:1.22;height:664px}#limits .lead{display:none}.four figure:nth-child(n+5){display:none}.four{gap:1rem 4rem!important}.four figcaption{display:none}.four .chart{max-width:470px}.four figure h3{margin-bottom:.2rem}
 #end.show{display:grid!important;place-content:center;text-align:center;height:810px;padding:0!important;gap:1rem}#end h2{font-size:4rem}#end p{font-size:1.3rem;color:#565d6b}`;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 mkdirSync(out, { recursive: true });

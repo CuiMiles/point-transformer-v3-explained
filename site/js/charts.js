@@ -29,6 +29,20 @@ export function lines(box, o) {
   svg.onpointerleave = hide;
   return { mark: v => { now.setAttribute('x1', px(v)); now.setAttribute('x2', px(v)); } };
 }
+// one named dot per model: rows are [name, x, y, note, strong?, lift?]; lift moves a label up, away from the next dot
+export function dots(box, o) {
+  const draw = () => {
+    const W = Math.min(520, Math.max(320, box.clientWidth || 520)), H = 330, L = 34, R = 10, T = 30, B = 44, px = v => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * (W - L - R), py = v => T + (o.y[1] - v) / (o.y[1] - o.y[0]) * (H - T - B);
+    box.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" style="max-width:${W * 1.25}px" role="img" aria-label="${esc(o.rows.map(r => `${r[0]}: ${r[2]} mIoU, ${r[1]} ms`).join('; '))}">
+    <text x="0" y="12">${esc(o.ylab)}</text>
+    ${o.yticks.map(t => `<line class="g" x1="${L}" x2="${W - R}" y1="${py(t)}" y2="${py(t)}"/><text x="${L - 8}" y="${py(t) + 4}" text-anchor="end">${t}</text>`).join('')}
+    ${o.xticks.map(t => `<text x="${px(t)}" y="${H - B + 19}" text-anchor="middle">${t}</text>`).join('')}
+    <text class="ax" x="${(L + W - R) / 2}" y="${H - 5}" text-anchor="middle">${esc(o.xlab)}</text>
+    ${o.rows.map(([n, x, y, note, on, lift = 0]) => { const end = px(x) > W * .7, tx = px(x) + (end ? -13 : lift ? 9 : 14), ty = py(y) - lift, at = `x="${tx}"${end ? ' text-anchor="end"' : ''}`; return `<circle cx="${px(x)}" cy="${py(y)}" r="${on ? 9 : 6.5}" fill="${on ? '#1f5eff' : '#8a94a6'}" stroke="#fff" stroke-width="2"/><text class="n${on ? ' big' : ''}" ${at} y="${ty}">${esc(n)}</text><text ${at} y="${ty + 15}">${esc(note)}</text>`; }).join('')}
+    </svg></div>`;
+  };
+  draw(); let w = box.clientWidth; new ResizeObserver(() => { if (Math.abs(box.clientWidth - w) > 8) { w = box.clientWidth; draw(); } }).observe(box);
+}
 // rows: [label, value, note?, strong?]
 export function bars(box, o) {
   const max = o.max ?? Math.max(...o.rows.map(r => r[1]));

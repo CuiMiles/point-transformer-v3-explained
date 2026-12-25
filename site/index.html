@@ -12,13 +12,13 @@
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<a class="skip-link" href="#network">Skip to the explanation</a>
+<a class="skip-link" href="#idea">Skip to the explanation</a>
 <div class="bar"><a href="#hero">PTv3</a><nav aria-label="Paper and code"><a class="on" href="https://arxiv.org/abs/2312.10035">Paper</a><a href="https://github.com/Pointcept/PointTransformerV3">Code</a><a href="https://github.com/CuiMiles/point-transformer-v3-explained">My code</a><a href="#film">Video</a><a href="#cite">Cite</a></nav></div>
 <main>
 <section id="hero">
   <canvas id="gl" aria-label="A scanned room, processed step by step by Point Transformer V3. Drag to turn it."></canvas>
   <div class="head"><h1>Point Transformer V3</h1>
-    <p class="one">A room scanned as loose 3D points goes in. A label for every point comes out.</p>
+    <p class="one">A room scanned as loose 3D points goes in. A label for every point comes out, even in rooms from a dataset the model never saw.</p>
     <p class="au">Simpler, Faster, Stronger. Wu, Jiang, Wang, Liu, Liu, Qiao, Ouyang, He, Zhao. CVPR 2024 Oral</p></div>
   <div id="scenes" role="group" aria-label="Choose a scan"></div><div id="count"></div>
   <div class="tag" id="ta">Input scan</div><div class="tag" id="tb">PTv3 prediction</div>
@@ -29,6 +29,15 @@
     <button type="button"><svg viewBox="0 0 44 44" fill="none" stroke="#1f5eff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 38V28h10v10h11V28h11V17H28V6h10M28 17H17V6H6v11"/></svg><div><strong>One curve</strong><span>A Hilbert curve puts them in line</span></div><i></i></button>
     <button type="button"><svg viewBox="0 0 44 44"><g fill="#1f5eff"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="24" y="4" width="16" height="16" rx="3" opacity=".55"/><rect x="4" y="24" width="16" height="16" rx="3" opacity=".35"/><rect x="24" y="24" width="16" height="16" rx="3" opacity=".18"/></g></svg><div><strong>Attention in groups</strong><span>1,024 neighbours in line at a time</span></div><i></i></button>
     <button type="button"><svg viewBox="0 0 44 44"><rect x="4" y="26" width="36" height="12" rx="3" fill="#a9b6c9"/><rect x="8" y="14" width="13" height="16" rx="3" fill="#ef7d3b"/><rect x="25" y="8" width="11" height="22" rx="3" fill="#2f9e79"/></svg><div><strong>Labelled scene</strong><span>Drag the handle to compare</span></div><i></i></button>
+  </div>
+</section>
+
+<section class="s" id="idea">
+  <div class="two">
+    <div><h2>Give up exact neighbours, see far more</h2>
+      <p class="lead">Earlier point transformers searched for the exact nearest neighbours of every point and encoded the relative position of every pair. In PTv2, the model before this one, those two steps took 54% of the running time (paper, Figure&nbsp;2), and a point could attend to only 16 points at a time.</p>
+      <p class="lead">PTv3 drops both steps. It puts the points in line, cuts the line into groups and lets <b>up to 1,024 points attend to each other at once.</b> The paper's bet is that scale matters more than intricate design.</p></div>
+    <figure><h3>Faster and more accurate at once</h3><div id="c-models"></div><figcaption>ScanNet results reported in the paper (Tables 5 and 11), measured on one RTX 4090. I did not run the other models. Memory is not the best of all: PTv3 needs 5.2&nbsp;GB here, PTv2 18.2&nbsp;GB and MinkUNet 4.7&nbsp;GB. Trained on several datasets together, PTv3 reaches 78.6 mIoU.</figcaption></figure>
   </div>
 </section>
 
@@ -90,7 +99,7 @@
       <p class="ratio"></p>
       <div class="slab"><label for="npts">Points in the scan</label><output for="npts"></output></div><input id="npts" type="range" min="0" max="6" step="1">
       <div class="chips"><button type="button">Run again</button></div>
-      <p class="note">The search compares every point with every other point on the graphics card. Searches that use a grid or a tree are faster than this; I did not time them.</p>
+      <p class="note">The search compares every point with every other point on the graphics card, as <a href="https://github.com/Pointcept/Pointcept/blob/main/libs/pointops/src/knn_query/knn_query_cuda_kernel.cu">the authors' own code for PTv2</a> does. Searches that use a grid or a tree are faster than this; I did not time them. For the whole model on nuScenes, the paper reports 44 ms and 1.2 GB for PTv3, against 146 ms and 12.3 GB for PTv2.</p>
     </div>
     <div><h3>Where PTv3 spends its time now</h3><p class="note">In PTv2, the neighbour search and the relative position encoding took 54% of the forward pass (paper, Figure 2). These are the shares in PTv3 for 100,000 points of one room. A whole pass takes 48 ms, or 59 ms for 200,000 points. The convolutions ran in full precision, because their library failed in half precision here.</p><div id="parts"></div></div>
   </div>
@@ -106,6 +115,7 @@
       <div><h3>Encoder stage</h3><div class="chips"><button type="button" data-st="0">1</button><button type="button" data-st="1">2</button><button type="button" data-st="2">3</button><button type="button" data-st="3">4</button><button type="button" data-st="4">5</button></div></div>
       <div><h3>Block, and the curve it uses</h3><div class="chips blocks"></div></div>
       <p class="say"></p>
+      <div class="versus"><div class="chips"><button type="button" class="old">Mark the 16 nearest points</button></div><p class="note"></p></div>
     </div>
   </div>
 </section>
@@ -145,8 +155,13 @@
     <figure><h3>Tipping the scene over breaks it</h3><div id="c-tilt"></div><figcaption>At 10° rooms lose 5 points and streets 12. At 20° about half of the score is gone. Training only ever tilted rooms by up to 2.8° and streets not at all, so the model relies on knowing which way is up.</figcaption></figure>
     <figure><h3>Turning it on the floor does not</h3><div id="c-rotz"></div><figcaption>Training turned scenes by any angle around the vertical axis. The curves cut the turned scene into different groups, and the score still moves by less than two points.</figcaption></figure>
     <figure><h3>Half of the points can go</h3><div id="c-keep"></div><figcaption>Rooms lose half a point of mIoU when every second point is removed at random. Streets are much sparser to begin with and suffer earlier.</figcaption></figure>
-    <figure><h3>Small groups hurt, very large ones do not help</h3><div id="c-patch"></div><figcaption>The room model was trained with groups of 128 and the street model with 1,024. Cut to 16 points, the size used in PTv2, rooms lose 13 points and streets 32.</figcaption></figure>
+    <figure><h3>Small groups hurt, very large ones do not help</h3><div id="c-patch"></div><figcaption>The S3DIS room model tested here was trained with groups of 128. The street model uses 1,024, like the ScanNet model in the 3D views above. Cut to 16 points, the size used in PTv2, rooms lose 13 points and streets 32.</figcaption></figure>
   </div>
+</section>
+
+<section class="s" id="after">
+  <h2>What came after</h2>
+  <p class="lead">Later work builds on PTv3 and also questions it. <a href="https://arxiv.org/abs/2503.16429">Sonata</a> (CVPR 2025) and <a href="https://arxiv.org/abs/2510.23607">Concerto</a> (NeurIPS 2025) train a PTv3 encoder without labels, and Concerto reports 80.7 mIoU on ScanNet after fine-tuning. <a href="https://arxiv.org/abs/2512.13689">LitePT</a> (CVPR 2026) finds that attention brings no benefit in the early stages. It uses convolutions there, and reports a model that runs twice as fast with 3.6 times fewer parameters.</p>
 </section>
 
 <section class="s" id="film">
@@ -167,7 +182,7 @@
 </main>
 <footer>
   <p>An independent student project about the paper. It was not made by the authors.</p>
-  <p>Room scans: <a href="https://github.com/apple/ARKitScenes">ARKitScenes</a> by Apple, validation split, cropped to one room and cut at 2.1 m. The indoor model was trained on ScanNet and never saw these rooms. Street scan: <a href="https://www.nuscenes.org">nuScenes</a> by Motional, CC BY-NC-SA 4.0. Both are used here for non-commercial study. Model and weights: <a href="https://github.com/Pointcept/PointTransformerV3">Pointcept</a>.</p>
+  <p>Room scans: <a href="https://github.com/apple/ARKitScenes">ARKitScenes</a> by Apple, validation split, cropped to one room and cut at 2.1 m. The indoor model was trained only on ScanNet and never saw this dataset. These rooms have no labels in its classes, so there is no score for them. I ran 48 scans and picked four that are easy to read. Street scan: <a href="https://www.nuscenes.org">nuScenes</a> by Motional, CC BY-NC-SA 4.0. Both are used here for non-commercial study. Model and weights: <a href="https://github.com/Pointcept/PointTransformerV3">Pointcept</a>.</p>
 </footer>
 <script type="module" src="js/main.js"></script>
 </body>

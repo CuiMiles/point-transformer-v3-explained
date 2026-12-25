@@ -52,7 +52,7 @@ export function hero({ canvas = $('#gl'), film = false } = {}) {
     [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 28, o); gl.vertexAttribDivisor(i, 1); });
     const top = s.counts.map((c, i) => [c, i]).filter(a => a[0] > s.n * .004).sort((a, b) => b[0] - a[0]).slice(0, 9);
     $('#key').innerHTML = top.map(([, i]) => `<li><b style="background:${s.hex[i]}"></b>${nice(s.classes[i])}</li>`).join('');
-    $('#count').textContent = `${s.n.toLocaleString('en')} points\n${Math.ceil(s.n / 1024)} groups`;
+    $('#count').textContent = `${s.n.toLocaleString('en')} points\n${Math.ceil(s.n / 1024)} groups\nfrom ${s.kind === 'nuscenes' ? 'nuScenes' : 'ARKitScenes'}`;
     document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
     box.dataset.ready = key;
   }
