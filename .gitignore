@@ -1,0 +1,8 @@
+experiments/third_party/
+__pycache__/
+node_modules/
+film/
+weights/
+data/
+!site/data/
+out/

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Point Transformer V3, explained and tested</title>
+<meta name="description" content="Point Transformer V3 shown with real scans: the network stage by stage, its attention groups, and what the released model gets right and wrong.">
+<meta property="og:title" content="Point Transformer V3, explained and tested">
+<meta property="og:image" content="media/hero.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%231f5eff' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 38V28h10v10h11V28h11V17H28V6h10M28 17H17V6H6v11'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#network">Skip to the explanation</a>
+<div class="bar"><a href="#hero">PTv3</a><nav aria-label="Paper and code"><a class="on" href="https://arxiv.org/abs/2312.10035">Paper</a><a href="https://github.com/Pointcept/PointTransformerV3">Code</a><a href="https://github.com/CuiMiles/point-transformer-v3-explained">My code</a><a href="#film">Video</a><a href="#cite">Cite</a></nav></div>
+<main>
+<section id="hero">
+  <canvas id="gl" aria-label="A scanned room, processed step by step by Point Transformer V3. Drag to turn it."></canvas>
+  <div class="head"><h1>Point Transformer V3</h1>
+    <p class="one">A room scanned as loose 3D points goes in. A label for every point comes out.</p>
+    <p class="au">Simpler, Faster, Stronger. Wu, Jiang, Wang, Liu, Liu, Qiao, Ouyang, He, Zhao. CVPR 2024 Oral</p></div>
+  <div id="scenes" role="group" aria-label="Choose a scan"></div><div id="count"></div>
+  <div class="tag" id="ta">Input scan</div><div class="tag" id="tb">PTv3 prediction</div>
+  <div class="split" id="split"><button type="button" aria-label="Compare input and prediction: drag, or use the arrow keys"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l-4 4 4 4M14 6l4 4-4 4"/></svg></button></div>
+  <ul class="legend" id="key"></ul>
+  <div class="pipe" id="pipe">
+    <button type="button"><svg viewBox="0 0 44 44" fill="#14171f"><circle cx="9" cy="30" r="2.6"/><circle cx="17" cy="19" r="2.6"/><circle cx="25" cy="33" r="2.6"/><circle cx="33" cy="23" r="2.6"/><circle cx="24" cy="10" r="2.6"/><circle cx="37" cy="36" r="2.6"/><circle cx="9" cy="10" r="2.6"/></svg><div><strong>Loose points</strong><span>No order, no grid</span></div><i></i></button>
+    <button type="button"><svg viewBox="0 0 44 44" fill="none" stroke="#1f5eff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 38V28h10v10h11V28h11V17H28V6h10M28 17H17V6H6v11"/></svg><div><strong>One curve</strong><span>A Hilbert curve puts them in line</span></div><i></i></button>
+    <button type="button"><svg viewBox="0 0 44 44"><g fill="#1f5eff"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="24" y="4" width="16" height="16" rx="3" opacity=".55"/><rect x="4" y="24" width="16" height="16" rx="3" opacity=".35"/><rect x="24" y="24" width="16" height="16" rx="3" opacity=".18"/></g></svg><div><strong>Attention in groups</strong><span>1,024 neighbours in line at a time</span></div><i></i></button>
+    <button type="button"><svg viewBox="0 0 44 44"><rect x="4" y="26" width="36" height="12" rx="3" fill="#a9b6c9"/><rect x="8" y="14" width="13" height="16" rx="3" fill="#ef7d3b"/><rect x="25" y="8" width="11" height="22" rx="3" fill="#2f9e79"/></svg><div><strong>Labelled scene</strong><span>Drag the handle to compare</span></div><i></i></button>
+  </div>
+</section>
+
+<section class="s" id="network">
+  <h2>Inside the network</h2>
+  <p class="lead">The scan goes down the encoder on the left and up the decoder on the right. The large view plays what one stage does to it, with <b>the released model's own cells, groups and attention weights.</b> Click any stage or step.</p>
+  <div class="net">
+    <canvas aria-label="The scan at each stage of the network, and one stage enlarged. Drag to turn all of them together."></canvas><svg class="wires" aria-hidden="true"></svg>
+    <div class="core">
+      <div class="strip" role="group" aria-label="Steps inside one block">
+        <div class="res"><button type="button" data-k="cpe"><b>xCPE</b><small>touching cells</small></button><i>+</i></div>
+        <div class="res att"><span>Attention</span><button type="button" data-k="line"><b>Line up</b><small>on a curve</small></button><button type="button" data-k="cut"><b>Cut</b><small>into groups</small></button><button type="button" data-k="attend"><b>Attend</b><small>in each group</small></button><i>+</i></div>
+        <div class="res"><button type="button" data-k="mlp"><b>MLP</b><small>point by point</small></button><i>+</i></div>
+        <button type="button" data-k="next"><b>Next block</b><small>another curve</small></button>
+        <button type="button" data-k="merge"><b>Merge</b><small>next stage</small></button>
+      </div>
+      <div class="big"><p class="tagline"><strong class="where"></strong> <span class="times"></span></p><button type="button" class="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M8 5v14M16 5v14"/><path class="p2" d="M8 5l11 7-11 7z"/></svg></button></div>
+      <div class="say"></div>
+    </div>
+    <div class="cells">
+      <button type="button" data-s="input"><span class="view"></span><span class="txt"><strong>Scan</strong><small></small></span></button>
+      <button type="button" data-s="enc0"><span class="view"></span><span class="txt"><strong>Encoder 1</strong><small></small></span></button>
+      <button type="button" data-s="enc1"><span class="view"></span><span class="txt"><strong>Encoder 2</strong><small></small></span></button>
+      <button type="button" data-s="enc2"><span class="view"></span><span class="txt"><strong>Encoder 3</strong><small></small></span></button>
+      <button type="button" data-s="enc3"><span class="view"></span><span class="txt"><strong>Encoder 4</strong><small></small></span></button>
+      <button type="button" data-s="enc4"><span class="view"></span><span class="txt"><strong>Encoder 5</strong><small></small></span></button>
+      <button type="button" data-s="dec3"><span class="view"></span><span class="txt"><strong>Decoder 4</strong><small></small></span></button>
+      <button type="button" data-s="dec2"><span class="view"></span><span class="txt"><strong>Decoder 3</strong><small></small></span></button>
+      <button type="button" data-s="dec1"><span class="view"></span><span class="txt"><strong>Decoder 2</strong><small></small></span></button>
+      <button type="button" data-s="dec0"><span class="view"></span><span class="txt"><strong>Decoder 1</strong><small></small></span></button>
+      <button type="button" data-s="output"><span class="view"></span><span class="txt"><strong>Labels</strong><small></small></span></button>
+    </div>
+  </div>
+  <p class="note">Each + adds the input of a step back to its result. Attention and MLP start with a layer normalisation. The dashed lines carry encoder features straight to the decoder.</p>
+</section>
+
+<section class="s" id="neighbours">
+  <h2>Does a curve keep neighbours together?</h2>
+  <p class="lead">Finding each point's nearest neighbours is slow. PTv3 sorts the points along a curve and cuts the line into groups. <b>Click any point</b> to see its group in blue, and which of its 16 true nearest neighbours are inside it.</p>
+  <div class="ex">
+    <div class="stage3d"><canvas aria-label="Scanned room divided into attention groups. Click a point to choose it, drag to turn."></canvas></div>
+    <div class="panel">
+      <div><h3>Curve</h3><div class="chips"><button type="button" data-c="z">Z-order</button><button type="button" data-c="z-trans">Trans Z-order</button><button type="button" data-c="hilbert">Hilbert</button><button type="button" data-c="hilbert-trans">Trans Hilbert</button><button type="button" data-c="all">All four</button></div></div>
+      <div><div class="slab"><h3><label for="size">Points in a group</label></h3><output for="size"></output></div><input id="size" type="range" min="0" max="8" step="1" value="6"></div>
+      <div class="chips"><button type="button" class="every">Colour every group</button><button type="button" class="close">Zoom to the point</button></div>
+      <dl class="read"><dt>True neighbours in the group</dt><dd class="kept"></dd><div class="dots" aria-hidden="true"></div><dt>Points it can attend to</dt><dd class="seen"></dd><dt>Reach (95% of them within)</dt><dd class="reach"></dd></dl>
+      <div><h3>Average over 68 rooms</h3><div class="nb"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="speed">
+  <h2>Sorting beats searching</h2>
+  <p class="lead">Older point transformers look up the nearest neighbours of every point. PTv3 only has to sort. Both bars show times I measured on one RTX 4090, slowed down so you can watch them. <b>Move the slider:</b> the search grows with the square of the number of points, the sorting time grows far more slowly.</p>
+  <div class="two">
+    <div id="race">
+      <div class="lane a"><span>Find 16 nearest neighbours of every point</span><b></b><div class="track"><i></i></div></div>
+      <div class="lane b"><span>Sort all points along the four curves</span><b></b><div class="track"><i></i></div></div>
+      <p class="ratio"></p>
+      <div class="slab"><label for="npts">Points in the scan</label><output for="npts"></output></div><input id="npts" type="range" min="0" max="6" step="1">
+      <div class="chips"><button type="button">Run again</button></div>
+      <p class="note">The search compares every point with every other point on the graphics card. Searches that use a grid or a tree are faster than this; I did not time them.</p>
+    </div>
+    <div><h3>Where PTv3 spends its time now</h3><p class="note">In PTv2, the neighbour search and the relative position encoding took 54% of the forward pass (paper, Figure 2). These are the shares in PTv3 for 100,000 points of one room. A whole pass takes 48 ms, or 59 ms for 200,000 points. The convolutions ran in full precision, because their library failed in half precision here.</p><div id="parts"></div></div>
+  </div>
+</section>
+
+<section class="s" id="attention">
+  <h2>Where a point looks</h2>
+  <p class="lead">Attention weights of the released model, averaged over heads. Darker blue means more attention. <b>The orange dot is the point that is looking</b>, and grey points are outside its group.</p>
+  <div class="ex">
+    <div class="stage3d"><canvas aria-label="Attention of one point over the scan. Drag to turn."></canvas></div>
+    <div class="panel">
+      <div><h3>Looking from</h3><div class="chips queries"></div></div>
+      <div><h3>Encoder stage</h3><div class="chips"><button type="button" data-st="0">1</button><button type="button" data-st="1">2</button><button type="button" data-st="2">3</button><button type="button" data-st="3">4</button><button type="button" data-st="4">5</button></div></div>
+      <div><h3>Block, and the curve it uses</h3><div class="chips blocks"></div></div>
+      <p class="say"></p>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="street">
+  <h2>The same design on a street</h2>
+  <p class="lead">One turn of a car's laser scanner, from nuScenes. There is no colour here, only position and the strength of the returned light.</p>
+  <div class="ex">
+    <div class="stage3d"><canvas aria-label="Laser scan of a street. Drag to turn."></canvas></div>
+    <div class="panel">
+      <div><h3>Show</h3><div class="chips"><button type="button" data-v="pred">Prediction</button><button type="button" data-v="truth">Human labels</button><button type="button" data-v="error">Mistakes</button></div></div>
+      <ul class="legend"></ul>
+      <p class="say"></p>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="results">
+  <h2>Checked against the paper</h2>
+  <p class="lead">I ran the released weights myself. mIoU is the overlap between predicted and true labels, averaged over classes.</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Data and test</th><th scope="col">Authors</th><th scope="col">Mine</th><th scope="col">Same test?</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">S3DIS Area 5, 68 rooms, full test<small>every point, 5 scales, 2 mirror images</small></th><td>73.6</td><td data-r="s3dis.full.miou"></td><td>Yes</td></tr>
+      <tr><th scope="row">S3DIS Area 5, 68 rooms, one pass<small>one point per 2 cm voxel</small></th><td>71.9</td><td data-r="s3dis.single.miou"></td><td>Nearly: they score during training</td></tr>
+      <tr><th scope="row">nuScenes, point accuracy, full test<small>mine on 81 sweeps of the public mini set</small></th><td>94.6</td><td data-r="nuscenes.full.acc"></td><td>No: they use all 6,019 sweeps</td></tr>
+    </tbody></table></div>
+  <p class="note">The authors' numbers are from the training logs they published with the weights. The mini set has no barriers, trailers or construction vehicles, so its mIoU cannot be compared with the 80.4 in the paper. In the nuScenes test I skip the extra passes that only cover the scanner's own car, which carries no label.</p>
+</section>
+
+<section class="s" id="limits">
+  <h2>What breaks it</h2>
+  <p class="lead">The weights stay the same. I only change the scan or the code at test time, on the same 68 rooms and 81 street sweeps. Scores are mIoU after one pass. For streets, the average is over the 13 classes that occur in the mini set, and two equal runs can differ by half a point because the order of the curves is random.</p>
+  <div class="four">
+    <figure><h3>Rooms: colour matters, the exact curve does not</h3><div id="c-rooms"></div><figcaption>Training with four curves instead of one brings 3 points on ScanNet (paper, Table 2). Yet the trained model loses only about one point when it may use a single curve. The last bar is a trap: these weights were trained with a small bug in the code. In the corrected model file they collapse, without any error message.</figcaption></figure>
+    <figure><h3>Streets: the same picture</h3><div id="c-streets"></div><figcaption>The bug hits the street model even harder. If you use the weights from the paper, use the model file from before March 2024 or the compatibility switch in the authors’ new package.</figcaption></figure>
+    <figure><h3>Tipping the scene over breaks it</h3><div id="c-tilt"></div><figcaption>At 10° rooms lose 5 points and streets 12. At 20° about half of the score is gone. Training only ever tilted rooms by up to 2.8° and streets not at all, so the model relies on knowing which way is up.</figcaption></figure>
+    <figure><h3>Turning it on the floor does not</h3><div id="c-rotz"></div><figcaption>Training turned scenes by any angle around the vertical axis. The curves cut the turned scene into different groups, and the score still moves by less than two points.</figcaption></figure>
+    <figure><h3>Half of the points can go</h3><div id="c-keep"></div><figcaption>Rooms lose half a point of mIoU when every second point is removed at random. Streets are much sparser to begin with and suffer earlier.</figcaption></figure>
+    <figure><h3>Small groups hurt, very large ones do not help</h3><div id="c-patch"></div><figcaption>The room model was trained with groups of 128 and the street model with 1,024. Cut to 16 points, the size used in PTv2, rooms lose 13 points and streets 32.</figcaption></figure>
+  </div>
+</section>
+
+<section class="s" id="film">
+  <h2>The whole idea in two minutes</h2>
+  <video controls playsinline preload="none" poster="media/film.jpg" src="media/film.mp4"></video>
+</section>
+
+<section class="s" id="cite">
+  <h2>Cite the paper</h2>
+  <pre id="bib">@inproceedings{wu2024ptv3,
+  title     = {Point Transformer V3: Simpler, Faster, Stronger},
+  author    = {Wu, Xiaoyang and Jiang, Li and Wang, Peng-Shuai and Liu, Zhijian and Liu, Xihui and Qiao, Yu and Ouyang, Wanli and He, Tong and Zhao, Hengshuang},
+  booktitle = {CVPR},
+  year      = {2024}
+}</pre>
+  <div class="chips"><button type="button" id="copy">Copy BibTeX</button></div>
+</section>
+</main>
+<footer>
+  <p>An independent student project about the paper. It was not made by the authors.</p>
+  <p>Room scans: <a href="https://github.com/apple/ARKitScenes">ARKitScenes</a> by Apple, validation split, cropped to one room and cut at 2.1 m. The indoor model was trained on ScanNet and never saw these rooms. Street scan: <a href="https://www.nuscenes.org">nuScenes</a> by Motional, CC BY-NC-SA 4.0. Both are used here for non-commercial study. Model and weights: <a href="https://github.com/Pointcept/PointTransformerV3">Pointcept</a>.</p>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
