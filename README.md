@@ -11,7 +11,7 @@ This is an independent student project. It was not made by the authors, whose co
 - The idea in two short paragraphs, with the speed and accuracy the paper reports for five models.
 - The network as a U, with the scan drawn at every stage. A large view plays what happens inside a block: cells, curve, groups, attention, the next curve, and merging.
 - An explorer: click a point, choose a curve and a group size, and see which true neighbours stay in its group.
-- The attention of the released model for chosen points in every encoder stage, next to the 16 nearest points that PTv2 would look at.
+- The attention of the released model for chosen points in every encoder stage, next to the 16 nearest points, the number PTv2 attends to.
 - A street scan with predictions, human labels and mistakes.
 - A reproduction, timings, and tests of what breaks the model.
 
@@ -57,6 +57,10 @@ The authors' protocol also spends a pass on each of the 1,000 or more unlabelled
 The weights released with the paper were trained with a small bug: at the end of a block, the sum with the shortcut was not handed on to the sparse convolution of the next block, which read the output of the MLP alone.
 The bug was fixed in the code in March 2024. Old weights in the corrected code lose most of their accuracy.
 `experiments/common.py` restores the old behaviour (`STALE = True`).
+
+## The S3DIS model is a variant
+
+The S3DIS weights the authors released keep the relative position encoding (`enable_rpe=True`) and use groups of 128 points. The ScanNet and nuScenes models have no relative position encoding and use groups of 1,024.
 
 ## Data and licences
 

@@ -143,7 +143,7 @@
       <tr><th scope="row">S3DIS Area 5, 68 rooms, one pass<small>one point per 2 cm voxel</small></th><td>71.9</td><td data-r="s3dis.single.miou"></td><td>Nearly: they score during training</td></tr>
       <tr><th scope="row">nuScenes, point accuracy, full test<small>mine on 81 sweeps of the public mini set</small></th><td>94.6</td><td data-r="nuscenes.full.acc"></td><td>No: they use all 6,019 sweeps</td></tr>
     </tbody></table></div>
-  <p class="note">The authors' numbers are from the training logs they published with the weights. The mini set has no barriers, trailers or construction vehicles, so its mIoU cannot be compared with the 80.4 in the paper. In the nuScenes test I skip the extra passes that only cover the scanner's own car, which carries no label.</p>
+  <p class="note">The authors' numbers are from the training logs they published with the weights. For S3DIS they released a variant that keeps the relative position encoding and uses groups of 128, so that is the model tested here. The street model and the ScanNet model in the 3D views have no such encoding. The mini set has no barriers, trailers or construction vehicles, so its mIoU cannot be compared with the 80.4 in the paper. In the nuScenes test I skip the extra passes that only cover the scanner's own car, which carries no label.</p>
 </section>
 
 <section class="s" id="limits">
